@@ -1,0 +1,859 @@
+% ============================================================
+%  MIDNIGHT SCIENCE — Beamer 16:9 Template for Paper Presentations
+%  Palette: Midnight Navy + Cyan + Amber
+%  Compile with: xelatex paper_presentation.tex
+%
+%  SLIDE MAP:
+%    01  Title         — Paper title, authors, venue
+%    02  Motivation    — The big problem (hook)
+%    03  Gap           — What is missing in the literature
+%    04  Objectives    — Research questions / goals
+%    05  Section divider — Methodology
+%    06  Methodology   — Approach & pipeline
+%    07  Section divider — Results
+%    08  Results I     — Key metrics (stat cards)
+%    09  Results II    — Figure + analysis
+%    10  Key Finding   — Highlighted insight (quote style)
+%    11  Comparison    — vs. baselines / SoTA
+%    12  Conclusions   — Three takeaways
+%    13  Closing       — Q&A / contact
+% ============================================================
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usepackage{fontspec}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{tcolorbox}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{array}
+\usepackage{calc}
+\usepackage{ragged2e}
+\usepackage{amsmath}
+
+\usetikzlibrary{positioning, shapes.geometric, fadings, arrows.meta}
+\tcbuselibrary{skins}
+
+% ── Fonts ────────────────────────────────────────────────────
+\setmainfont{Georgia}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+
+% ── Colour palette ───────────────────────────────────────────
+\definecolor{Midnight}{HTML}{0B1120}
+\definecolor{DeepNavy}{HTML}{0F1A2E}
+\definecolor{NavyPanel}{HTML}{162035}
+\definecolor{Steel}{HTML}{1E2D45}
+\definecolor{Cyan}{HTML}{00BCD4}
+\definecolor{CyanDark}{HTML}{0097A7}
+\definecolor{Amber}{HTML}{FFB300}
+\definecolor{Green}{HTML}{4CAF50}
+\definecolor{Red}{HTML}{EF5350}
+\definecolor{Ash}{HTML}{7A8BA0}
+\definecolor{Mist}{HTML}{C5D0DC}
+\definecolor{Pearl}{HTML}{EDF2F7}
+
+% ── Base Beamer settings ─────────────────────────────────────
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamercolor{background canvas}{bg=Midnight}
+\setbeamercolor{normal text}{fg=Mist}
+\setbeamercolor{frametitle}{fg=Pearl}
+\setbeamerfont{frametitle}{family=\rmfamily, size=\large, series=\bfseries}
+\setbeamerfont{normal text}{family=\sffamily}
+
+\setbeamertemplate{headline}{}
+\setbeamertemplate{sidebar left}{}
+\setbeamertemplate{sidebar right}{}
+
+% ── Reusable helpers ─────────────────────────────────────────
+
+% Cyan accent rule (full-width, 1.5 pt)
+\newcommand{\cyanrule}{%
+  \begin{tikzpicture}
+    \fill[Cyan] (0,0) rectangle (\textwidth, 1.5pt);
+  \end{tikzpicture}\vspace{4pt}%
+}
+
+% Chip / badge label
+% Usage: \chip{text}  or  \chip[Amber]{text}
+\newcommand{\chip}[2][Cyan]{%
+  \tcbox[on line, colback=#1, colframe=#1, arc=1pt,
+         boxsep=0pt, left=4pt, right=4pt, top=2pt, bottom=2pt,
+         fontupper=\sffamily\fontsize{5.5}{5.5}\selectfont\bfseries\color{Midnight}\MakeUppercase]{#2}%
+}
+
+% Stat card: \statcard[AccentColor]{BigNumber}{Label}
+\newcommand{\statcard}[3][Cyan]{%
+  \begin{tcolorbox}[
+    colback=NavyPanel, colframe=#1, arc=0pt,
+    leftrule=3pt, rightrule=0pt, toprule=0pt, bottomrule=0pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+  ]
+    {\color{Pearl}\rmfamily\bfseries\fontsize{28}{30}\selectfont #2}\\[2pt]
+    {\color{Ash}\sffamily\fontsize{6}{6}\selectfont\MakeUppercase{#3}}
+  \end{tcolorbox}%
+}
+
+% Image placeholder box
+% Usage: \imageph[height]{label}
+\newcommand{\imageph}[2][4cm]{%
+  \begin{tikzpicture}
+    \fill[NavyPanel] (0,0) rectangle (\linewidth, #1);
+    \draw[Steel, line width=0.6pt, dashed] (0.02\linewidth, 0.1) rectangle
+      (0.98\linewidth, {#1-0.1});
+    \node[text=Steel, font=\sffamily\fontsize{6.5}{6.5}\selectfont\itshape]
+      at (0.5\linewidth, {0.5*(#1)}) {#2};
+  \end{tikzpicture}%
+}
+
+% Highlight box (callout)
+\newcommand{\callout}[2][Cyan]{%
+  \begin{tcolorbox}[
+    colback=#1!10!Midnight, colframe=#1, arc=2pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    leftrule=3pt, rightrule=0pt, toprule=0pt, bottomrule=0pt,
+  ]
+    {\color{Pearl}\sffamily\fontsize{8}{12}\selectfont #2}
+  \end{tcolorbox}%
+}
+
+% ── Custom frame title ───────────────────────────────────────
+\setbeamertemplate{frametitle}{%
+  \vspace{8pt}%
+  {\color{Pearl}\rmfamily\bfseries\large\insertframetitle}%
+  \ifx\insertframesubtitle\empty\else
+    \\[2pt]{\color{Ash}\sffamily\footnotesize\insertframesubtitle}%
+  \fi
+  \vspace{4pt}\cyanrule
+}
+
+% ── Pipeline step card (used in Slide 06) ────────────────────
+% \pipecard{step}{title}{description}{accentColor}
+\newcommand{\pipecard}[4]{%
+  \begin{tcolorbox}[
+    colback=NavyPanel, colframe=#4, arc=1pt,
+    left=5pt, right=5pt, top=4pt, bottom=5pt,
+    toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt,
+  ]
+    {\color{#4}\sffamily\bfseries\fontsize{6.5}{6.5}\selectfont STEP #1}\\[4pt]
+    {\color{Pearl}\rmfamily\bfseries\small #2}\\[4pt]
+    {\color{Mist}\sffamily\fontsize{6.5}{9.5}\selectfont #3}
+  \end{tcolorbox}%
+}
+
+% ── Footer bar ───────────────────────────────────────────────
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[DeepNavy]
+      (current page.south west) rectangle
+      ([yshift=13pt]current page.south east);
+    % Short title (left)
+    \node[anchor=west, text=Ash,
+          font=\sffamily\fontsize{5}{5}\selectfont,
+          inner sep=0]
+      at ([xshift=10pt, yshift=6.5pt]current page.south west)
+      {YOUR PAPER SHORT TITLE  ·  VENUE 2026};
+    % Page number (right)
+    \node[anchor=east, text=Ash,
+          font=\sffamily\fontsize{5}{5}\selectfont,
+          inner sep=0]
+      at ([xshift=-10pt, yshift=6.5pt]current page.south east)
+      {\insertframenumber\,/\,\inserttotalframenumber};
+    % Cyan top line
+    \fill[Cyan] ([yshift=12pt]current page.south west)
+      rectangle ([yshift=13pt]current page.south east);
+  \end{tikzpicture}%
+}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+% ── SLIDE 01: Title / Hero ───────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+
+    % Full background
+    \fill[Midnight] (current page.south west) rectangle (current page.north east);
+
+    % Left image panel (full height)
+    \fill[NavyPanel]
+      (current page.south west) rectangle
+      ([xshift=0.44\paperwidth]current page.north west);
+
+    % Image placeholder
+    \node[text=Steel, font=\sffamily\fontsize{7}{7}\selectfont\itshape,
+          anchor=center]
+      at ([xshift=0.22\paperwidth]current page.center)
+      {[ HERO / DOMAIN IMAGE ]};
+
+    % Vertical accent line
+    \fill[Cyan]
+      ([xshift=0.44\paperwidth]current page.south west)
+      rectangle
+      ([xshift=0.4425\paperwidth]current page.north west);
+
+    % Venue chip
+    \node[anchor=north west, inner sep=0,
+          xshift=0.47\paperwidth, yshift=-0.09\paperheight]
+      at (current page.north west)
+      {\chip[Amber]{Conference / Journal 2026}};
+
+    % Paper title
+    \node[anchor=north west,
+          text=Pearl,
+          font=\rmfamily\bfseries\fontsize{18}{24}\selectfont,
+          text width=0.48\paperwidth,
+          inner sep=0,
+          xshift=0.47\paperwidth, yshift=-0.20\paperheight]
+      at (current page.north west)
+      {Your Full Paper Title Goes\\ Here Across Two Lines};
+
+    % Thin Cyan rule under title
+    \fill[Cyan]
+      ([xshift=0.47\paperwidth, yshift=0.375\paperheight]current page.south west)
+      rectangle
+      ([xshift=0.94\paperwidth, yshift=0.378\paperheight]current page.south west);
+
+    % Authors
+    \node[anchor=north west,
+          text=Mist,
+          font=\sffamily\fontsize{8}{12}\selectfont,
+          text width=0.48\paperwidth,
+          inner sep=0,
+          xshift=0.47\paperwidth, yshift=0.37\paperheight]
+      at (current page.south west)
+      {Author One\textsuperscript{1}, Author Two\textsuperscript{1,2},
+       Corresponding Author\textsuperscript{2}};
+
+    % Affiliations
+    \node[anchor=north west,
+          text=Ash,
+          font=\sffamily\fontsize{6.5}{10}\selectfont,
+          text width=0.48\paperwidth,
+          inner sep=0,
+          xshift=0.47\paperwidth, yshift=0.285\paperheight]
+      at (current page.south west)
+      {\textsuperscript{1}Department of X, University Name\\
+       \textsuperscript{2}Institute of Y, Organization Name};
+
+    % Date
+    \node[anchor=south west,
+          text=Ash,
+          font=\sffamily\fontsize{6}{6}\selectfont,
+          inner sep=0,
+          xshift=0.47\paperwidth, yshift=0.05\paperheight]
+      at (current page.south west)
+      {\MakeUppercase{Month 2026}};
+
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 02: Motivation — The Hook ─────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+
+    % Background (image placeholder)
+    \fill[DeepNavy!70!black]
+      (current page.south west) rectangle (current page.north east);
+    \node[text=Steel, font=\sffamily\fontsize{7}{7}\selectfont\itshape]
+      at (current page.center)
+      {[ FULL-BLEED MOTIVATION / DOMAIN IMAGE ]};
+
+    % Dark overlay for legibility
+    \fill[Midnight, opacity=0.72]
+      (current page.south west) rectangle (current page.north east);
+
+    % Eyebrow
+    \node[anchor=north west, inner sep=0,
+          xshift=0.05\paperwidth, yshift=-0.10\paperheight]
+      at (current page.north west)
+      {\chip{Motivation}};
+
+    % Big statement
+    \node[anchor=north west,
+          text=Pearl,
+          font=\rmfamily\bfseries\fontsize{30}{38}\selectfont,
+          text width=0.65\paperwidth,
+          inner sep=0,
+          xshift=0.05\paperwidth, yshift=-0.20\paperheight]
+      at (current page.north west)
+      {The world still lacks a solution for\\ \textcolor{Cyan}{[domain problem].}};
+
+    % Supporting stat or fact
+    \node[anchor=south west,
+          text=Mist,
+          font=\sffamily\fontsize{10}{16}\selectfont,
+          text width=0.55\paperwidth,
+          inner sep=0,
+          xshift=0.05\paperwidth, yshift=0.14\paperheight]
+      at (current page.south west)
+      {Every year, \textcolor{Amber}{\textbf{X million}} people / systems / events are affected
+       by this problem worldwide.};
+
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 03: Research Gap ───────────────────────────────────
+\begin{frame}{The Research Gap}
+  \framesubtitle{Gaps in existing approaches}
+  \vspace{-2pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+
+    % Left: image of related work landscape
+    \begin{column}{0.46\textwidth}
+      \imageph[5.4cm]{[ DIAGRAM: existing approaches / gap map ]}
+      \vspace{3pt}
+      {\color{Ash}\sffamily\fontsize{6.5}{6.5}\selectfont\itshape
+        Figure 1 — Visual comparison of related methods.}
+    \end{column}
+
+    % Right: gap bullets
+    \begin{column}{0.50\textwidth}
+      \vspace{6pt}
+
+      \callout[Red]{\textbf{Problem A:} Existing methods assume X,
+        which does not hold in real-world scenario Y.}
+
+      \vspace{6pt}
+
+      \callout[Red]{\textbf{Problem B:} State-of-the-art approaches
+        struggle with scalability beyond N samples.}
+
+      \vspace{6pt}
+
+      \callout[Amber]{\textbf{Our opportunity:} A lightweight, generalizable
+        framework that addresses A and B simultaneously.}
+
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 04: Research Objectives ───────────────────────────
+\begin{frame}{Research Objectives}
+  \framesubtitle{Three research questions}
+  \vspace{-4pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+
+    %% RQ 1
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[
+        colback=NavyPanel, colframe=Cyan, arc=1pt,
+        left=6pt, right=6pt, top=6pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt,
+      ]
+        \vspace{2pt}
+        {\color{Cyan}\rmfamily\bfseries\fontsize{28}{28}\selectfont RQ1}\\[6pt]
+        {\color{Pearl}\rmfamily\bfseries\normalsize How does\\{} [phenomenon] scale?}\\[8pt]
+        {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+          We investigate whether the proposed model maintains
+          accuracy as dataset size grows.}
+      \end{tcolorbox}
+    \end{column}
+
+    \hfill
+
+    %% RQ 2
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[
+        colback=NavyPanel, colframe=Amber, arc=1pt,
+        left=6pt, right=6pt, top=6pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt,
+      ]
+        \vspace{2pt}
+        {\color{Amber}\rmfamily\bfseries\fontsize{28}{28}\selectfont RQ2}\\[6pt]
+        {\color{Pearl}\rmfamily\bfseries\normalsize Which features\\ drive the outcome?}\\[8pt]
+        {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+          We identify the top predictors using an ablation
+          study across five conditions.}
+      \end{tcolorbox}
+    \end{column}
+
+    \hfill
+
+    %% RQ 3
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[
+        colback=NavyPanel, colframe=Green, arc=1pt,
+        left=6pt, right=6pt, top=6pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt,
+      ]
+        \vspace{2pt}
+        {\color{Green}\rmfamily\bfseries\fontsize{28}{28}\selectfont RQ3}\\[6pt]
+        {\color{Pearl}\rmfamily\bfseries\normalsize Does the method\\ generalize?}\\[8pt]
+        {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+          We test on three external datasets to evaluate
+          cross-domain transferability.}
+      \end{tcolorbox}
+    \end{column}
+
+  \end{columns}
+\end{frame}
+
+% ── SECTION DIVIDER: Methodology ─────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[NavyPanel]
+      (current page.south west) rectangle (current page.north east);
+    \node[text=Steel, font=\sffamily\tiny\itshape]
+      at (current page.center)
+      {[ METHODOLOGY / ARCHITECTURE IMAGE ]};
+    \fill[Midnight, opacity=0.55]
+      (current page.south west) rectangle (current page.north east);
+
+    % Section number watermark
+    \node[anchor=north west,
+          text=Cyan, opacity=0.80,
+          font=\rmfamily\bfseries\fontsize{100}{100}\selectfont,
+          inner sep=0,
+          xshift=0.03\paperwidth, yshift=0.0\paperheight]
+      at (current page.north west) {02};
+
+    \node[anchor=south west, inner sep=0,
+          xshift=0.04\paperwidth, yshift=0.42\paperheight]
+      at (current page.south west)
+      {\chip{Methodology}};
+
+    \node[anchor=north west,
+          text=Pearl,
+          font=\rmfamily\bfseries\fontsize{32}{38}\selectfont,
+          text width=0.55\paperwidth,
+          inner sep=0,
+          xshift=0.04\paperwidth, yshift=0.40\paperheight]
+      at (current page.south west)
+      {How We\\ Built It};
+
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 06: Methodology Pipeline ──────────────────────────
+\begin{frame}{Proposed Methodology}
+  \framesubtitle{End-to-end pipeline}
+  \vspace{-2pt}
+
+  % Connector arrow line
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[Cyan!40, line width=1pt, -{Stealth[length=5pt]}]
+      ([xshift=0.08\paperwidth, yshift=0.38\paperheight]current page.south west)
+      -- ([xshift=0.94\paperwidth, yshift=0.38\paperheight]current page.south west);
+  \end{tikzpicture}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+
+    \begin{column}{0.235\textwidth}
+      \pipecard{1}{Data Collection}{Gathered N samples from source using protocol XY.}{Cyan}
+    \end{column}
+    \begin{column}{0.02\textwidth}\end{column}
+    \begin{column}{0.235\textwidth}
+      \pipecard{2}{Pre-processing}{Normalization, feature engineering and train/test split.}{Amber}
+    \end{column}
+    \begin{column}{0.02\textwidth}\end{column}
+    \begin{column}{0.235\textwidth}
+      \pipecard{3}{Model Training}{Deep learning model with architecture A, loss L, optimizer O.}{Green}
+    \end{column}
+    \begin{column}{0.02\textwidth}\end{column}
+    \begin{column}{0.235\textwidth}
+      \pipecard{4}{Evaluation}{5-fold cross-validation on held-out test set.}{Mist}
+    \end{column}
+
+  \end{columns}
+
+  \vspace{8pt}
+  \begin{center}
+    \imageph[2.0cm]{[ Architecture diagram / flowchart of the full pipeline ]}
+  \end{center}
+\end{frame}
+
+% ── SECTION DIVIDER: Results ─────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[NavyPanel]
+      (current page.south west) rectangle (current page.north east);
+    \node[text=Steel, font=\sffamily\tiny\itshape]
+      at (current page.center)
+      {[ RESULTS VISUALIZATION / CHART IMAGE ]};
+    \fill[Midnight, opacity=0.55]
+      (current page.south west) rectangle (current page.north east);
+
+    \node[anchor=north west,
+          text=Amber, opacity=0.80,
+          font=\rmfamily\bfseries\fontsize{100}{100}\selectfont,
+          inner sep=0,
+          xshift=0.03\paperwidth, yshift=0.0\paperheight]
+      at (current page.north west) {03};
+
+    \node[anchor=south west, inner sep=0,
+          xshift=0.04\paperwidth, yshift=0.42\paperheight]
+      at (current page.south west)
+      {\chip[Amber]{Results}};
+
+    \node[anchor=north west,
+          text=Pearl,
+          font=\rmfamily\bfseries\fontsize{32}{38}\selectfont,
+          text width=0.55\paperwidth,
+          inner sep=0,
+          xshift=0.04\paperwidth, yshift=0.40\paperheight]
+      at (current page.south west)
+      {What the\\ Data Shows};
+
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 08: Results I — Key Metrics ───────────────────────
+\begin{frame}{Results at a Glance}
+  \framesubtitle{Performance on test set}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+
+    % Stat grid (left)
+    \begin{column}{0.47\textwidth}
+      \vspace{4pt}
+      \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+          \statcard[Cyan]{0.94}{Accuracy (F1)}
+        \end{column}
+        \hfill
+        \begin{column}{0.48\textwidth}
+          \statcard[Amber]{2.3×}{Speed-up vs. baseline}
+        \end{column}
+      \end{columns}
+      \vspace{6pt}
+      \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+          \statcard[Green]{87\%}{Recall @ Threshold}
+        \end{column}
+        \hfill
+        \begin{column}{0.48\textwidth}
+          \statcard[Cyan]{$-$31\%}{Error reduction}
+        \end{column}
+      \end{columns}
+      \vspace{8pt}
+      \callout[Cyan]{All results obtained on held-out test set.
+        Reported as mean $\pm$ std over 5 folds.}
+    \end{column}
+
+    % Right: chart placeholder
+    \begin{column}{0.50\textwidth}
+      \imageph[6.2cm]{[ Bar chart / ROC curve / learning curve ]}
+      \vspace{2pt}
+      {\color{Ash}\sffamily\fontsize{6.5}{6.5}\selectfont\itshape
+        Figure 2 — Model performance across evaluation metrics.}
+    \end{column}
+
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 09: Results II — Deep Dive ────────────────────────
+\begin{frame}{Results Deep Dive}
+  \framesubtitle{Ablation \& feature importance}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+
+    % Left: large figure
+    \begin{column}{0.58\textwidth}
+      \imageph[5.8cm]{[ Heatmap / scatter plot / confusion matrix ]}
+      \vspace{2pt}
+      {\color{Ash}\sffamily\fontsize{6.5}{6.5}\selectfont\itshape
+        Figure 3 — Detailed breakdown by subgroup / condition.}
+    \end{column}
+
+    % Right: analysis bullets
+    \begin{column}{0.38\textwidth}
+      \vspace{6pt}
+
+      {\color{Cyan}\rmfamily\bfseries\normalsize Key observations}
+      \vspace{4pt}
+      \cyanrule
+      \vspace{4pt}
+
+      {\color{Mist}\sffamily\fontsize{8}{13}\selectfont
+        \textbullet\; Feature A contributes \textcolor{Amber}{\textbf{+12\%}} to overall accuracy.
+
+        \vspace{5pt}
+        \textbullet\; Performance degrades gracefully for N $>$ 10k, dropping only 3\%.
+
+        \vspace{5pt}
+        \textbullet\; The model is robust across all three external test sets (\textcolor{Green}{\textbf{p $<$ 0.01}}).
+
+        \vspace{5pt}
+        \textbullet\; Removing component B causes \textcolor{Red}{\textbf{−8\%}} recall — confirming its necessity.
+      }
+    \end{column}
+
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 10: Key Finding (Quote Style) ─────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+
+    % Background
+    \fill[DeepNavy!70!black]
+      (current page.south west) rectangle (current page.north east);
+    \node[text=Steel!60, font=\sffamily\tiny\itshape]
+      at ([xshift=0.65\paperwidth]current page.center)
+      {[ ATMOSPHERIC / DOMAIN IMAGE ]};
+    \fill[Midnight, opacity=0.65]
+      (current page.south west) rectangle (current page.north east);
+
+    % Giant quotation mark (watermark)
+    \node[anchor=north west,
+          text=Cyan, opacity=0.70,
+          font=\rmfamily\fontsize{130}{130}\selectfont,
+          inner sep=0,
+          xshift=0.03\paperwidth, yshift=0.08\paperheight]
+      at (current page.north west) {``};
+
+    % Finding chip
+    \node[anchor=north west, inner sep=0,
+          xshift=0.07\paperwidth, yshift=-0.12\paperheight]
+      at (current page.north west)
+      {\chip[Amber]{Key Finding}};
+
+    % Main insight statement
+    \node[anchor=north west,
+          text=Pearl,
+          font=\rmfamily\itshape\fontsize{22}{30}\selectfont,
+          text width=0.80\paperwidth,
+          inner sep=0,
+          xshift=0.07\paperwidth, yshift=-0.22\paperheight]
+      at (current page.north west)
+      {Our method achieves state-of-the-art results\\ while using
+       \textcolor{Cyan}{3× fewer parameters} and running\\ in
+       \textcolor{Amber}{half the time} of competing approaches.};
+
+    % Accent rule
+    \fill[Cyan]
+      ([xshift=0.07\paperwidth, yshift=0.22\paperheight]current page.south west)
+      rectangle
+      ([xshift=0.18\paperwidth, yshift=0.225\paperheight]current page.south west);
+
+    % Supporting caption
+    \node[anchor=west,
+          text=Ash,
+          font=\sffamily\fontsize{7}{7}\selectfont,
+          inner sep=0,
+          xshift=0.07\paperwidth, yshift=0.17\paperheight]
+      at (current page.south west)
+      {\MakeUppercase{Main result — Table 1 and Figure 2 — Your Paper, 2026}};
+
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 11: Comparison Table ───────────────────────────────
+\begin{frame}{vs.\ State of the Art}
+  \framesubtitle{vs. top baselines on Benchmark X}
+  \vspace{-4pt}
+
+  \begin{center}
+  {\sffamily\fontsize{8}{13}\selectfont
+  \setlength{\tabcolsep}{7pt}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{l c c c c}
+    \toprule
+    \rowcolor{NavyPanel}
+    {\color{Mist}\bfseries Method} &
+    {\color{Mist}\bfseries Accuracy} &
+    {\color{Mist}\bfseries F1} &
+    {\color{Mist}\bfseries Params (M)} &
+    {\color{Mist}\bfseries Inf. time (ms)} \\
+    \midrule
+    \rowcolor{Steel!40}
+    {\color{Mist} Baseline A (2021)}   & {\color{Mist}0.81} & {\color{Mist}0.79} & {\color{Mist}45.2} & {\color{Mist}12.4} \\
+    \rowcolor{NavyPanel}
+    {\color{Mist} Method B (2023)}     & {\color{Mist}0.88} & {\color{Mist}0.87} & {\color{Mist}31.0} & {\color{Mist}9.8} \\
+    \rowcolor{Steel!40}
+    {\color{Mist} SoTA C (2024)}       & {\color{Mist}0.91} & {\color{Mist}0.90} & {\color{Mist}28.7} & {\color{Mist}8.1} \\
+    \midrule
+    \rowcolor{Cyan!15!Midnight}
+    {\color{Cyan}\bfseries Ours (2026)} &
+    {\color{Cyan}\bfseries 0.94} &
+    {\color{Cyan}\bfseries 0.93} &
+    {\color{Green}\bfseries 9.3} &
+    {\color{Green}\bfseries 4.0} \\
+    \bottomrule
+  \end{tabular}
+  }
+  \end{center}
+
+  \vspace{6pt}
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \callout[Cyan]{Our method outperforms the previous best by \textbf{+3\%} in F1
+        with \textbf{3×} fewer parameters.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \callout[Green]{Inference latency reduced by \textbf{51\%},
+        enabling real-time deployment on resource-constrained devices.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 12: Conclusions ────────────────────────────────────
+\begin{frame}{Conclusions}
+  \framesubtitle{What this work contributes}
+  \vspace{-4pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+
+    %% Takeaway 1
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[
+        colback=NavyPanel, colframe=Cyan, arc=1pt,
+        left=6pt, right=6pt, top=8pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt,
+      ]
+        {\color{Cyan}\rmfamily\bfseries\fontsize{22}{22}\selectfont\textbullet}\\[4pt]
+        {\color{Pearl}\rmfamily\bfseries\small Contribution 1}\\[6pt]
+        {\color{Mist}\sffamily\fontsize{7}{10.5}\selectfont
+          We proposed a novel approach to [problem] that achieves
+          state-of-the-art accuracy with minimal compute.}
+      \end{tcolorbox}
+    \end{column}
+
+    \hfill
+
+    %% Takeaway 2
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[
+        colback=NavyPanel, colframe=Amber, arc=1pt,
+        left=6pt, right=6pt, top=8pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt,
+      ]
+        {\color{Amber}\rmfamily\bfseries\fontsize{22}{22}\selectfont\textbullet}\\[4pt]
+        {\color{Pearl}\rmfamily\bfseries\small Contribution 2}\\[6pt]
+        {\color{Mist}\sffamily\fontsize{7}{10.5}\selectfont
+          We released an open-source dataset of N samples
+          to support reproducibility and future benchmarking.}
+      \end{tcolorbox}
+    \end{column}
+
+    \hfill
+
+    %% Takeaway 3
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[
+        colback=NavyPanel, colframe=Green, arc=1pt,
+        left=6pt, right=6pt, top=8pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt,
+      ]
+        {\color{Green}\rmfamily\bfseries\fontsize{22}{22}\selectfont\textbullet}\\[4pt]
+        {\color{Pearl}\rmfamily\bfseries\small Future Work}\\[6pt]
+        {\color{Mist}\sffamily\fontsize{7}{10.5}\selectfont
+          Extend the framework to multi-modal inputs and validate
+          in longitudinal real-world deployment settings.}
+      \end{tcolorbox}
+    \end{column}
+
+  \end{columns}
+
+  \vspace{8pt}
+  \begin{center}
+    \callout[Cyan]{Code, data and supplementary material available at:
+      \textbf{github.com/your-handle/paper-repo}}
+  \end{center}
+\end{frame}
+
+% ── SLIDE 13: Closing / Q&A ──────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+
+    % Cyan left panel
+    \fill[CyanDark]
+      (current page.south west) rectangle
+      ([xshift=0.36\paperwidth]current page.north west);
+
+    % Decorative grid dots on left panel
+    \foreach \cx in {0.06, 0.12, 0.18, 0.24, 0.30} {
+      \foreach \cy in {0.10, 0.25, 0.40, 0.55, 0.70, 0.85} {
+        \fill[Midnight, opacity=0.20]
+          ([xshift=\cx\paperwidth, yshift=\cy\paperheight]current page.south west)
+          circle (0.018\paperwidth);
+      }
+    }
+
+    % "Q&A" on left panel
+    \node[text=Midnight, opacity=0.25,
+          font=\rmfamily\bfseries\fontsize{56}{56}\selectfont,
+          anchor=center]
+      at ([xshift=0.18\paperwidth]current page.center)
+      {\shortstack{Q\&\\A}};
+
+    \node[text=Midnight,
+          font=\sffamily\bfseries\fontsize{10}{10}\selectfont,
+          anchor=center]
+      at ([xshift=0.18\paperwidth]current page.center)
+      {\MakeUppercase{Questions?}};
+
+    % Right: thank you headline
+    \node[anchor=north west,
+          text=Pearl,
+          font=\rmfamily\bfseries\fontsize{26}{30}\selectfont,
+          inner sep=0,
+          xshift=0.40\paperwidth, yshift=-0.14\paperheight]
+      at (current page.north west) {Thank You};
+
+    % Subtitle
+    \node[anchor=north west,
+          text=Mist,
+          font=\sffamily\fontsize{9}{14}\selectfont,
+          text width=0.54\paperwidth,
+          inner sep=0,
+          xshift=0.40\paperwidth, yshift=-0.32\paperheight]
+      at (current page.north west)
+      {We appreciate the time and attention of the committee
+       and reviewers. Happy to discuss details or next steps.};
+
+    % Thin divider
+    \draw[Steel, line width=0.4pt]
+      ([xshift=0.40\paperwidth, yshift=0.38\paperheight]current page.south west)
+      -- ([xshift=0.96\paperwidth, yshift=0.38\paperheight]current page.south west);
+
+    % Contact info
+    \node[anchor=north west,
+          text=Ash,
+          font=\sffamily\fontsize{8}{13}\selectfont,
+          inner sep=0,
+          xshift=0.40\paperwidth, yshift=0.35\paperheight]
+      at (current page.south west)
+      {\shortstack[l]{
+        your.email@university.edu\\
+        github.com/your-handle\\
+        scholar.google.com/your-profile
+      }};
+
+    % Paper DOI / arXiv chip
+    \node[anchor=south east, inner sep=0,
+          xshift=-0.04\paperwidth, yshift=0.05\paperheight]
+      at (current page.south east)
+      {\chip[Amber]{DOI: 10.xxxx/xxxxxxxx}};
+
+  \end{tikzpicture}
+\end{frame}
+}
+
+\end{document}

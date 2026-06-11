@@ -1,0 +1,904 @@
+% ============================================================
+%  MIDNIGHT SCIENCE — Presentación de paper (Beamer 16:9)
+%  Paper: Implementation of a Generative AI-Powered Digital
+%         Interactive Platform for Clinical Language Therapy
+%         in Children with Language Delay: A Pilot Study
+%         (Life 2025, 15, 1628 — MDPI)
+%  Enfoque: divulgativo · Audiencia: maestría en Ciencias de la Computación
+%  Compilar con: xelatex presentacion_paper.tex   (2 pasadas)
+%
+%  MAPA DE SLIDES (~15 min):
+%    01  Portada
+%    02  Motivación — el problema (hook)
+%    03  La brecha — límites de la terapia tradicional
+%    04  Objetivos del estudio
+%    05  Divisor — Metodología
+%    06  Diseño del estudio (piloto, 2 fases, muestra)
+%    07  La intervención: la app (imagen real)
+%    08  Cómo funciona la IA (pipeline ASR→NLP→TTS)
+%    09  Cómo se midió (grupos de uso + métricas)
+%    10  Divisor — Resultados
+%    11  Muestra y línea base
+%    12  Resultado clave: efecto umbral (gráfico)
+%    13  Zoom: Grupo D antes/después (gráfico)
+%    14  Hallazgo central (cita)
+%    15  Engagement y discusión
+%    16  Limitaciones
+%    17  Conclusiones
+%    18  Cierre / Q&A
+% ============================================================
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usepackage{fontspec}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{tcolorbox}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{array}
+\usepackage{calc}
+\usepackage{ragged2e}
+\usepackage{amsmath}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\usetikzlibrary{positioning, shapes.geometric, fadings, arrows.meta}
+\tcbuselibrary{skins}
+
+\graphicspath{{img/}}
+
+% ── Fonts ────────────────────────────────────────────────────
+\setmainfont{Georgia}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+
+% ── Colour palette ───────────────────────────────────────────
+\definecolor{Midnight}{HTML}{0B1120}
+\definecolor{DeepNavy}{HTML}{0F1A2E}
+\definecolor{NavyPanel}{HTML}{162035}
+\definecolor{Steel}{HTML}{1E2D45}
+\definecolor{Cyan}{HTML}{00BCD4}
+\definecolor{CyanDark}{HTML}{0097A7}
+\definecolor{Amber}{HTML}{FFB300}
+\definecolor{Green}{HTML}{4CAF50}
+\definecolor{Red}{HTML}{EF5350}
+\definecolor{Ash}{HTML}{7A8BA0}
+\definecolor{Mist}{HTML}{C5D0DC}
+\definecolor{Pearl}{HTML}{EDF2F7}
+
+% ── Base Beamer settings ─────────────────────────────────────
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamercolor{background canvas}{bg=Midnight}
+\setbeamercolor{normal text}{fg=Mist}
+\setbeamercolor{frametitle}{fg=Pearl}
+\setbeamerfont{frametitle}{family=\rmfamily, size=\large, series=\bfseries}
+\setbeamerfont{normal text}{family=\sffamily}
+
+\setbeamertemplate{headline}{}
+\setbeamertemplate{sidebar left}{}
+\setbeamertemplate{sidebar right}{}
+
+% ── pgfplots theme (gráficos sobre fondo oscuro) ─────────────
+\pgfplotsset{
+  midnightaxis/.style={
+    width=\linewidth, height=5.2cm,
+    axis line style={Steel},
+    tick label style={font=\sffamily\fontsize{6}{6}\selectfont, text=Mist},
+    label style={font=\sffamily\fontsize{7}{7}\selectfont, text=Mist},
+    title style={font=\sffamily\bfseries\fontsize{8}{8}\selectfont, text=Pearl},
+    every axis y label/.style={at={(ticklabel cs:1.05)}, anchor=south},
+    grid=major,
+    major grid style={Steel!50, dotted},
+    enlarge x limits=0.18,
+    axis on top,
+  }
+}
+
+% ── Reusable helpers ─────────────────────────────────────────
+\newcommand{\cyanrule}{%
+  \begin{tikzpicture}
+    \fill[Cyan] (0,0) rectangle (\textwidth, 1.5pt);
+  \end{tikzpicture}\vspace{4pt}%
+}
+
+\newcommand{\chip}[2][Cyan]{%
+  \tcbox[on line, colback=#1, colframe=#1, arc=1pt,
+         boxsep=0pt, left=4pt, right=4pt, top=2pt, bottom=2pt,
+         fontupper=\sffamily\fontsize{5.5}{5.5}\selectfont\bfseries\color{Midnight}\MakeUppercase]{#2}%
+}
+
+\newcommand{\statcard}[3][Cyan]{%
+  \begin{tcolorbox}[
+    colback=NavyPanel, colframe=#1, arc=0pt,
+    leftrule=3pt, rightrule=0pt, toprule=0pt, bottomrule=0pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+  ]
+    {\color{Pearl}\rmfamily\bfseries\fontsize{24}{26}\selectfont #2}\\[2pt]
+    {\color{Ash}\sffamily\fontsize{6}{6}\selectfont\MakeUppercase{#3}}
+  \end{tcolorbox}%
+}
+
+\newcommand{\imageph}[2][4cm]{%
+  \begin{tikzpicture}
+    \fill[NavyPanel] (0,0) rectangle (\linewidth, #1);
+    \draw[Steel, line width=0.6pt, dashed] (0.02\linewidth, 0.1) rectangle
+      (0.98\linewidth, {#1-0.1});
+    \node[text=Steel, font=\sffamily\fontsize{6.5}{6.5}\selectfont\itshape]
+      at (0.5\linewidth, {0.5*(#1)}) {#2};
+  \end{tikzpicture}%
+}
+
+\newcommand{\callout}[2][Cyan]{%
+  \begin{tcolorbox}[
+    colback=#1!10!Midnight, colframe=#1, arc=2pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    leftrule=3pt, rightrule=0pt, toprule=0pt, bottomrule=0pt,
+  ]
+    {\color{Pearl}\sffamily\fontsize{8}{12}\selectfont #2}
+  \end{tcolorbox}%
+}
+
+% ── Custom frame title ───────────────────────────────────────
+\setbeamertemplate{frametitle}{%
+  \vspace{8pt}%
+  {\color{Pearl}\rmfamily\bfseries\large\insertframetitle}%
+  \ifx\insertframesubtitle\empty\else
+    \\[2pt]{\color{Ash}\sffamily\footnotesize\insertframesubtitle}%
+  \fi
+  \vspace{4pt}\cyanrule
+}
+
+% ── Pipeline step card ───────────────────────────────────────
+\newcommand{\pipecard}[4]{%
+  \begin{tcolorbox}[
+    colback=NavyPanel, colframe=#4, arc=1pt,
+    left=5pt, right=5pt, top=4pt, bottom=5pt,
+    toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt,
+  ]
+    {\color{#4}\sffamily\bfseries\fontsize{6.5}{6.5}\selectfont #1}\\[4pt]
+    {\color{Pearl}\rmfamily\bfseries\small #2}\\[4pt]
+    {\color{Mist}\sffamily\fontsize{6.5}{9.5}\selectfont #3}
+  \end{tcolorbox}%
+}
+
+% ── Footer bar ───────────────────────────────────────────────
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[DeepNavy]
+      (current page.south west) rectangle
+      ([yshift=13pt]current page.south east);
+    \node[anchor=west, text=Ash,
+          font=\sffamily\fontsize{5}{5}\selectfont,
+          inner sep=0]
+      at ([xshift=10pt, yshift=6.5pt]current page.south west)
+      {TERAPIA DEL LENGUAJE CON IA GENERATIVA  ·  LIFE 2025, 15, 1628};
+    \node[anchor=east, text=Ash,
+          font=\sffamily\fontsize{5}{5}\selectfont,
+          inner sep=0]
+      at ([xshift=-10pt, yshift=6.5pt]current page.south east)
+      {\insertframenumber\,/\,\inserttotalframenumber};
+    \fill[Cyan] ([yshift=12pt]current page.south west)
+      rectangle ([yshift=13pt]current page.south east);
+  \end{tikzpicture}%
+}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+% ── SLIDE 01: Portada ────────────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+
+    \fill[Midnight] (current page.south west) rectangle (current page.north east);
+
+    % Panel izquierdo con captura real de la app
+    \fill[NavyPanel]
+      (current page.south west) rectangle
+      ([xshift=0.44\paperwidth]current page.north west);
+    \node[anchor=center]
+      at ([xshift=0.22\paperwidth]current page.west)
+      {\includegraphics[width=0.37\paperwidth]{app_screenshot}};
+
+    % Línea de acento vertical
+    \fill[Cyan]
+      ([xshift=0.44\paperwidth]current page.south west)
+      rectangle
+      ([xshift=0.4425\paperwidth]current page.north west);
+
+    % Chip de venue
+    \node[anchor=north west, inner sep=0,
+          xshift=0.47\paperwidth, yshift=-0.09\paperheight]
+      at (current page.north west)
+      {\chip[Amber]{Life 2025, 15, 1628 · MDPI}};
+
+    % Título
+    \node[anchor=north west,
+          text=Pearl,
+          font=\rmfamily\bfseries\fontsize{16}{21}\selectfont,
+          text width=0.48\paperwidth,
+          inner sep=0,
+          xshift=0.47\paperwidth, yshift=-0.18\paperheight]
+      at (current page.north west)
+      {Una plataforma con IA generativa para llevar la terapia del lenguaje del consultorio a la casa};
+
+    % Regla cian
+    \fill[Cyan]
+      ([xshift=0.47\paperwidth, yshift=0.40\paperheight]current page.south west)
+      rectangle
+      ([xshift=0.94\paperwidth, yshift=0.403\paperheight]current page.south west);
+
+    % Subtítulo (título original)
+    \node[anchor=north west,
+          text=Mist,
+          font=\sffamily\itshape\fontsize{7.5}{11}\selectfont,
+          text width=0.48\paperwidth,
+          inner sep=0,
+          xshift=0.47\paperwidth, yshift=0.39\paperheight]
+      at (current page.south west)
+      {Implementation of a Generative AI-Powered Digital Interactive
+       Platform for Clinical Language Therapy in Children with
+       Language Delay: A Pilot Study};
+
+    % Afiliación
+    \node[anchor=north west,
+          text=Ash,
+          font=\sffamily\fontsize{6.5}{10}\selectfont,
+          text width=0.48\paperwidth,
+          inner sep=0,
+          xshift=0.47\paperwidth, yshift=0.25\paperheight]
+      at (current page.south west)
+      {Kaohsiung Medical University Hospital \& Kaohsiung Municipal
+       United Hospital, Taiwán};
+
+    % Presentador / curso
+    \node[anchor=south west,
+          text=Ash,
+          font=\sffamily\fontsize{6.5}{10}\selectfont,
+          inner sep=0,
+          xshift=0.47\paperwidth, yshift=0.06\paperheight]
+      at (current page.south west)
+      {\MakeUppercase{Presenta: [Tu nombre] · Introducción a la Investigación · 2026}};
+
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 02: Motivación ─────────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+
+    \fill[DeepNavy!70!black]
+      (current page.south west) rectangle (current page.north east);
+    \fill[Midnight, opacity=0.55]
+      (current page.south west) rectangle (current page.north east);
+
+    \node[anchor=north west, inner sep=0,
+          xshift=0.05\paperwidth, yshift=-0.10\paperheight]
+      at (current page.north west)
+      {\chip{Motivación}};
+
+    \node[anchor=north west,
+          text=Pearl,
+          font=\rmfamily\bfseries\fontsize{28}{36}\selectfont,
+          text width=0.72\paperwidth,
+          inner sep=0,
+          xshift=0.05\paperwidth, yshift=-0.20\paperheight]
+      at (current page.north west)
+      {El lenguaje en la primera infancia se construye en una
+       \textcolor{Cyan}{ventana crítica} que no vuelve a abrirse.};
+
+    \node[anchor=south west,
+          text=Mist,
+          font=\sffamily\fontsize{9.5}{15}\selectfont,
+          text width=0.78\paperwidth,
+          inner sep=0,
+          xshift=0.05\paperwidth, yshift=0.12\paperheight]
+      at (current page.south west)
+      {El retraso del lenguaje y el \textcolor{Amber}{\textbf{trastorno del espectro
+       autista (TEA)}} comparten déficits en el lenguaje expresivo.
+       La intervención temprana e intensiva (antes de los \textcolor{Amber}{\textbf{$\sim$6 años}})
+       mejora los resultados de desarrollo a largo plazo.};
+
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 03: La brecha ──────────────────────────────────────
+\begin{frame}{El problema}
+  \framesubtitle{¿Por qué no alcanza con la terapia tradicional?}
+  \vspace{-2pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+
+    \begin{column}{0.46\textwidth}
+      \vspace{4pt}
+      \begin{tikzpicture}[font=\sffamily]
+        % Comparación intensidad: consultorio vs casa
+        \node[text=Ash, font=\fontsize{7}{7}\selectfont] at (2.2,3.5) {Horas de estimulación / semana};
+        % barra baja: consultorio
+        \fill[Steel] (0,2.4) rectangle (1.0,2.9);
+        \node[text=Mist, font=\fontsize{6.5}{6.5}\selectfont, anchor=west] at (1.15,2.65) {Consultorio: 1--2 sesiones de 30--45 min};
+        % barra alta: casa
+        \fill[Cyan] (0,1.2) rectangle (3.8,1.7);
+        \node[text=Pearl, font=\fontsize{6.5}{6.5}\selectfont, anchor=west] at (0.05,0.85) {Potencial en casa: todos los días};
+        \draw[Steel] (0,0.6) -- (4.4,0.6);
+      \end{tikzpicture}\\[2pt]
+      {\color{Ash}\sffamily\fontsize{6.5}{8}\selectfont\itshape
+        La intensidad y la frecuencia importan; el consultorio
+        las limita estructuralmente.}
+    \end{column}
+
+    \begin{column}{0.50\textwidth}
+      \vspace{2pt}
+      \callout[Red]{\textbf{Poca dosis:} solo 1--2 sesiones semanales
+        $\rightarrow$ estimulación limitada.}
+      \vspace{5pt}
+      \callout[Red]{\textbf{Barreras del cuidador:} falta de tiempo, de
+        formación y de guía para practicar en casa.}
+      \vspace{5pt}
+      \callout[Amber]{\textbf{La oportunidad:} un modelo domiciliario
+        escalable y personalizado, asistido por IA generativa.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 04: Objetivos ──────────────────────────────────────
+\begin{frame}{Objetivos del estudio}
+  \framesubtitle{Un objetivo principal y dos secundarios}
+  \vspace{-4pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[colback=NavyPanel, colframe=Cyan, arc=1pt,
+        left=6pt, right=6pt, top=6pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt]
+        \vspace{2pt}
+        {\color{Cyan}\rmfamily\bfseries\fontsize{22}{22}\selectfont Principal}\\[6pt]
+        {\color{Pearl}\rmfamily\bfseries\normalsize Eficacia}\\[8pt]
+        {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+          ¿Mejora el lenguaje expresivo (pre vs post) usando la
+          plataforma en casa durante 6 semanas?}
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[colback=NavyPanel, colframe=Amber, arc=1pt,
+        left=6pt, right=6pt, top=6pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt]
+        \vspace{2pt}
+        {\color{Amber}\rmfamily\bfseries\fontsize{22}{22}\selectfont Sec. 1}\\[6pt]
+        {\color{Pearl}\rmfamily\bfseries\normalsize Dosis--respuesta}\\[8pt]
+        {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+          ¿Existe un umbral de uso acumulado a partir del cual
+          aparecen mejoras?}
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[colback=NavyPanel, colframe=Green, arc=1pt,
+        left=6pt, right=6pt, top=6pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt]
+        \vspace{2pt}
+        {\color{Green}\rmfamily\bfseries\fontsize{22}{22}\selectfont Sec. 2}\\[6pt]
+        {\color{Pearl}\rmfamily\bfseries\normalsize Viabilidad}\\[8pt]
+        {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+          ¿Es usable y aceptado en el hogar? ¿Cómo integrar la IA
+          con la experiencia de los logopedas?}
+      \end{tcolorbox}
+    \end{column}
+
+  \end{columns}
+
+  \vspace{8pt}
+  \begin{center}
+    \callout[Cyan]{Es un \textbf{estudio piloto de viabilidad}: busca señales
+      preliminares, no evidencia causal definitiva.}
+  \end{center}
+\end{frame}
+
+% ── SLIDE 05: Divisor Metodología ────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[NavyPanel]
+      (current page.south west) rectangle (current page.north east);
+    \fill[Midnight, opacity=0.55]
+      (current page.south west) rectangle (current page.north east);
+    \node[anchor=north west, text=Cyan, opacity=0.80,
+          font=\rmfamily\bfseries\fontsize{100}{100}\selectfont,
+          inner sep=0, xshift=0.03\paperwidth, yshift=0.0\paperheight]
+      at (current page.north west) {01};
+    \node[anchor=south west, inner sep=0,
+          xshift=0.04\paperwidth, yshift=0.42\paperheight]
+      at (current page.south west) {\chip{Metodología}};
+    \node[anchor=north west, text=Pearl,
+          font=\rmfamily\bfseries\fontsize{32}{38}\selectfont,
+          text width=0.55\paperwidth, inner sep=0,
+          xshift=0.04\paperwidth, yshift=0.40\paperheight]
+      at (current page.south west) {Cómo se\\ hizo};
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 06: Diseño del estudio ─────────────────────────────
+\begin{frame}{Diseño del estudio}
+  \framesubtitle{Piloto pre--post de un solo brazo · 2 hospitales en Taiwán}
+  \vspace{-2pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \pipecard{FASE I}{Recolección clínica}{Logopedas (SLPs) recogen
+        muestras de lenguaje; 2000 audios para afinar el sistema de IA.}{Cyan}
+      \vspace{6pt}
+      \pipecard{FASE II}{Evaluación en el hogar}{Tablets con la app durante
+        \textbf{6 semanas}; cuidadores capacitados; seguimiento semanal de SLPs.}{Amber}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \vspace{2pt}
+      \begin{columns}[T]
+        \begin{column}{0.48\textwidth}\statcard[Cyan]{22 → 19}{Niños (3 abandonos)}\end{column}
+        \hfill
+        \begin{column}{0.48\textwidth}\statcard[Amber]{2--12}{Años de edad}\end{column}
+      \end{columns}
+      \vspace{6pt}
+      \begin{columns}[T]
+        \begin{column}{0.48\textwidth}\statcard[Green]{$\sim$53\%}{Con TEA}\end{column}
+        \hfill
+        \begin{column}{0.48\textwidth}\statcard[Cyan]{$\sim$47\%}{Retraso del lenguaje}\end{column}
+      \end{columns}
+      \vspace{6pt}
+      \callout[Cyan]{Diseño mixto, aprobado por comités de ética
+        (mar.\ 2024 -- feb.\ 2025).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 07: La intervención (app real) ─────────────────────
+\begin{frame}{La intervención: la app}
+  \framesubtitle{Diseñada por logopedas, desplegada en tablet (iOS)}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.50\textwidth}
+      \includegraphics[width=\linewidth]{app_screenshot}\\[2pt]
+      {\color{Ash}\sffamily\fontsize{6.5}{6.5}\selectfont\itshape
+        Tarea de "cloze de imágenes" (Fig.\ A3 del paper).}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \vspace{4pt}
+      {\color{Cyan}\rmfamily\bfseries\normalsize 4 módulos}
+      \vspace{3pt}\cyanrule
+      {\color{Mist}\sffamily\fontsize{8}{13}\selectfont
+        \textbullet\; Imitación de objetos\\
+        \textbullet\; Cloze de imágenes\\
+        \textbullet\; Modelado con cuentos\\
+        \textbullet\; Diálogo por escenarios}
+      \vspace{8pt}
+
+      \callout[Amber]{\textbf{Gamificación:} animaciones, recompensas y
+        monedas virtuales. Descanso forzado cada 30 min.}
+      \vspace{5pt}
+      \callout[Green]{Panel para padres con métricas de uso y de lenguaje.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 08: Cómo funciona la IA (pipeline TikZ) ────────────
+\begin{frame}{Cómo funciona la IA}
+  \framesubtitle{Pipeline en tiempo real: voz del niño → respuesta guiada}
+  \vspace{2pt}
+
+  \begin{center}
+  \begin{tikzpicture}[
+      font=\sffamily,
+      boxbase/.style={rounded corners=2pt, line width=1pt, fill=NavyPanel,
+                  text=Pearl, minimum height=0.95cm, minimum width=2.0cm,
+                  align=center, font=\fontsize{7.5}{8.5}\selectfont},
+      boxc/.style={boxbase, draw=Cyan},
+      boxg/.style={boxbase, draw=Green},
+      core/.style={rounded corners=2pt, draw=Amber, line width=1.2pt, fill=Amber!18!Midnight,
+                  text=Pearl, minimum height=1.5cm, minimum width=2.4cm,
+                  align=center, font=\fontsize{7.5}{9}\selectfont\bfseries},
+      arr/.style={-{Stealth[length=5pt]}, Cyan, line width=1pt},
+    ]
+    % Entrada
+    \node[boxc] (audio) {Voz del\\ niño};
+    \node[boxc, right=0.7cm of audio] (asr) {ASR\\ \textcolor{Ash}{\fontsize{5.5}{5.5}\selectfont reconoce voz}};
+    % Núcleo NLP/LLM
+    \node[core, right=0.9cm of asr] (nlp) {NLP + LLM\\ \textcolor{Mist}{\fontsize{5.5}{6}\selectfont CKIP · diálogo}};
+    % Guía + TTS + salida (fila inferior)
+    \node[boxg, below=1.1cm of nlp] (guide) {Estrategia\\ logopédica};
+    \node[boxg, left=0.9cm of guide] (tts) {TTS\\ \textcolor{Ash}{\fontsize{5.5}{5.5}\selectfont voz}};
+    \node[boxc, left=0.7cm of tts] (resp) {Respuesta\\ al niño};
+
+    \draw[arr] (audio) -- (asr);
+    \draw[arr] (asr) -- (nlp);
+    \draw[arr] (nlp) -- (guide);
+    \draw[arr] (guide) -- (tts);
+    \draw[arr] (tts) -- (resp);
+  \end{tikzpicture}
+  \end{center}
+
+  \vspace{2pt}
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \callout[Cyan]{Estrategias clásicas de logopedia \emph{codificadas}:
+        refuerzo positivo, modelado, expansión.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \callout[Amber]{Backend (FastAPI) registra cada interacción
+        $\rightarrow$ métricas automáticas para padres y clínicos.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 09: Cómo se midió ──────────────────────────────────
+\begin{frame}{Cómo se midió}
+  \framesubtitle{Estratificación por horas de uso + métricas de lenguaje}
+  \vspace{-2pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.50\textwidth}
+      {\color{Cyan}\rmfamily\bfseries\normalsize Grupos por uso acumulado}
+      \vspace{3pt}\cyanrule
+      {\color{Mist}\sffamily\fontsize{8}{13}\selectfont
+        \textbullet\; \textbf{A:} $\leq$ 5 h\\
+        \textbullet\; \textbf{B:} 5--10 h\\
+        \textbullet\; \textbf{C:} 10--15 h\\
+        \textbullet\; \textcolor{Amber}{\textbf{D: $>$ 15 h}} (uso sostenido)}
+      \vspace{8pt}
+      \callout[Cyan]{Comparación \textbf{intra-sujeto} T0 (primeros 30 min)
+        vs T1 (últimos 30 min). Test de Wilcoxon (no paramétrico).}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\color{Amber}\rmfamily\bfseries\normalsize Métricas de lenguaje}
+      \vspace{3pt}\cyanrule
+      {\color{Mist}\sffamily\fontsize{8}{13}\selectfont
+        \textbullet\; Total de palabras y caracteres\\
+        \textbullet\; \textbf{TTR} — diversidad léxica\\
+        \textbullet\; Sustantivos y verbos\\
+        \textbullet\; \textbf{MLU} — longitud media de enunciado (complejidad sintáctica)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 10: Divisor Resultados ─────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[NavyPanel]
+      (current page.south west) rectangle (current page.north east);
+    \fill[Midnight, opacity=0.55]
+      (current page.south west) rectangle (current page.north east);
+    \node[anchor=north west, text=Amber, opacity=0.80,
+          font=\rmfamily\bfseries\fontsize{100}{100}\selectfont,
+          inner sep=0, xshift=0.03\paperwidth, yshift=0.0\paperheight]
+      at (current page.north west) {02};
+    \node[anchor=south west, inner sep=0,
+          xshift=0.04\paperwidth, yshift=0.42\paperheight]
+      at (current page.south west) {\chip[Amber]{Resultados}};
+    \node[anchor=north west, text=Pearl,
+          font=\rmfamily\bfseries\fontsize{32}{38}\selectfont,
+          text width=0.55\paperwidth, inner sep=0,
+          xshift=0.04\paperwidth, yshift=0.40\paperheight]
+      at (current page.south west) {Lo que\\ muestran los datos};
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 11: Muestra y línea base ───────────────────────────
+\begin{frame}{Muestra y línea base}
+  \framesubtitle{Grupos comparables antes de la intervención}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.47\textwidth}
+      \vspace{4pt}
+      \begin{columns}[T]
+        \begin{column}{0.48\textwidth}\statcard[Cyan]{19}{Niños analizados}\end{column}
+        \hfill
+        \begin{column}{0.48\textwidth}\statcard[Amber]{5.5}{Edad media (años)}\end{column}
+      \end{columns}
+      \vspace{6pt}
+      \begin{columns}[T]
+        \begin{column}{0.48\textwidth}\statcard[Green]{4--5}{Por grupo (A--D)}\end{column}
+        \hfill
+        \begin{column}{0.48\textwidth}\statcard[Cyan]{p > 0.05}{Sin dif.\ en T0}\end{column}
+      \end{columns}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \vspace{6pt}
+      \callout[Cyan]{En la \textbf{línea base (T0)} no hubo diferencias
+        significativas entre grupos en ninguna métrica de lenguaje.}
+      \vspace{6pt}
+      {\color{Mist}\sffamily\fontsize{8}{13}\selectfont
+        $\Rightarrow$ Los cuatro grupos partían de un punto comparable,
+        así que las diferencias posteriores no se explican por la
+        línea base.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 12: Resultado clave — efecto umbral ────────────────
+\begin{frame}{Resultado clave: el efecto umbral}
+  \framesubtitle{Métricas con mejora significativa (T0→T1) por grupo, de 9 posibles}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.60\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[midnightaxis,
+            ybar, bar width=16pt,
+            ymin=0, ymax=10, ytick={0,3,6,9},
+            ylabel={Métricas significativas},
+            symbolic x coords={A ($\leq$5h), B (5--10h), C (10--15h), D ($>$15h)},
+            xtick=data,
+            nodes near coords, nodes near coords style={font=\sffamily\fontsize{7}{7}\selectfont, text=Pearl},
+          ]
+          \addplot+[draw=none, fill=Ash] coordinates
+            {(A ($\leq$5h),0) (B (5--10h),0) (C (10--15h),0)};
+          \addplot+[draw=none, fill=Amber] coordinates
+            {(D ($>$15h),9)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \vspace{10pt}
+      \callout[Amber]{\textbf{Solo el Grupo D ($>$15 h)} mejoró de forma
+        significativa — y lo hizo en \textbf{todas} las métricas
+        (todos $p = 0{.}043$).}
+      \vspace{6pt}
+      \callout[Red]{Grupos A, B y C: \textbf{sin} cambios significativos.}
+      \vspace{6pt}
+      {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+        $\Rightarrow$ El beneficio aparece solo con \textbf{uso sostenido}:
+        hay un \textbf{umbral de dosis}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 13: Zoom Grupo D antes/después ─────────────────────
+\begin{frame}{Zoom al Grupo D: antes vs.\ después}
+  \framesubtitle{Medianas T0 → T1 en el grupo de uso sostenido ($>$15 h)}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.62\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[midnightaxis,
+            ybar, bar width=11pt,
+            ymin=0, ymax=120,
+            ylabel={Conteo (mediana)},
+            symbolic x coords={Palabras, Sustantivos, Verbos},
+            xtick=data,
+            legend style={font=\sffamily\fontsize{6.5}{6.5}\selectfont, text=Mist,
+                          fill=NavyPanel, draw=Steel, at={(0.5,1.12)}, anchor=north, legend columns=2},
+            nodes near coords, nodes near coords style={font=\sffamily\fontsize{6}{6}\selectfont, text=Mist},
+          ]
+          \addplot+[draw=none, fill=Ash]  coordinates {(Palabras,58) (Sustantivos,34) (Verbos,12)};
+          \addplot+[draw=none, fill=Cyan] coordinates {(Palabras,110) (Sustantivos,56) (Verbos,34)};
+          \legend{T0 (inicio), T1 (final)}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \vspace{8pt}
+      {\color{Cyan}\rmfamily\bfseries\small También mejoraron:}
+      \vspace{4pt}
+      \callout[Amber]{\textbf{TTR} (diversidad léxica):
+        $0{.}59 \rightarrow 0{.}78$}
+      \vspace{4pt}
+      \callout[Green]{\textbf{MLU} (complejidad sintáctica):
+        $1{.}83 \rightarrow 3{.}24$}
+      \vspace{8pt}
+      {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+        Casi se \textbf{duplican} las palabras y los verbos; sube la
+        diversidad léxica y la complejidad de los enunciados.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 14: Hallazgo central (cita) ────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[DeepNavy!70!black]
+      (current page.south west) rectangle (current page.north east);
+    \fill[Midnight, opacity=0.65]
+      (current page.south west) rectangle (current page.north east);
+    \node[anchor=north west, text=Cyan, opacity=0.70,
+          font=\rmfamily\fontsize{130}{130}\selectfont,
+          inner sep=0, xshift=0.03\paperwidth, yshift=0.08\paperheight]
+      at (current page.north west) {``};
+    \node[anchor=north west, inner sep=0,
+          xshift=0.07\paperwidth, yshift=-0.12\paperheight]
+      at (current page.north west) {\chip[Amber]{Hallazgo central}};
+    \node[anchor=north west, text=Pearl,
+          font=\rmfamily\itshape\fontsize{21}{29}\selectfont,
+          text width=0.82\paperwidth, inner sep=0,
+          xshift=0.07\paperwidth, yshift=-0.22\paperheight]
+      at (current page.north west)
+      {Solo los niños con \textcolor{Cyan}{uso sostenido ($>$15 h)}
+       mostraron mejoras significativas en lenguaje expresivo:
+       la \textcolor{Amber}{dosis} es la que marca la diferencia.};
+    \fill[Cyan]
+      ([xshift=0.07\paperwidth, yshift=0.22\paperheight]current page.south west)
+      rectangle
+      ([xshift=0.18\paperwidth, yshift=0.225\paperheight]current page.south west);
+    \node[anchor=west, text=Ash,
+          font=\sffamily\fontsize{7}{7}\selectfont, inner sep=0,
+          xshift=0.07\paperwidth, yshift=0.17\paperheight]
+      at (current page.south west)
+      {\MakeUppercase{Resultado principal — Tabla 4, Life 2025, 15, 1628}};
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ── SLIDE 15: Engagement y discusión ─────────────────────────
+\begin{frame}{Engagement y discusión}
+  \framesubtitle{Por qué el uso sostenido funciona}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.40\textwidth}
+      \vspace{4pt}
+      \statcard[Cyan]{89\%}{Usó la app $>$30\% de los días}
+      \vspace{6pt}
+      \statcard[Amber]{58\%}{Aumentó sus respuestas habladas en +500}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \vspace{2pt}
+      \callout[Cyan]{La IA adapta el diálogo y da \textbf{feedback contingente}
+        $\rightarrow$ producción más rica, diversa y estructurada.}
+      \vspace{6pt}
+      \callout[Green]{La plataforma \textbf{complementa}, no reemplaza, a los
+        logopedas ni la interacción social del niño.}
+      \vspace{6pt}
+      {\color{Mist}\sffamily\fontsize{7.5}{11}\selectfont
+        Escala la terapia al hogar de forma personalizada y
+        costo-efectiva, manteniendo la participación del cuidador.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ── SLIDE 16: Limitaciones ───────────────────────────────────
+\begin{frame}{Limitaciones}
+  \framesubtitle{Es un piloto: leer los resultados con cautela}
+  \vspace{-2pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \callout[Red]{\textbf{Muestra pequeña y desigual} (4--5 por grupo)
+        $\rightarrow$ poca potencia estadística.}
+      \vspace{5pt}
+      \callout[Red]{\textbf{Sin grupo control} $\rightarrow$ no permite
+        inferencia causal.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \callout[Amber]{\textbf{Rango de edad amplio} (2--12 años): mucha
+        variabilidad de desarrollo.}
+      \vspace{5pt}
+      \callout[Amber]{Variabilidad en el uso y \textbf{sin feedback cualitativo}
+        estructurado de familias.}
+    \end{column}
+  \end{columns}
+
+  \vspace{8pt}
+  \begin{center}
+    \callout[Cyan]{Aporta \textbf{señales preliminares} prometedoras; el siguiente
+      paso son ensayos controlados aleatorizados (RCT) multicéntricos.}
+  \end{center}
+\end{frame}
+
+% ── SLIDE 17: Conclusiones ───────────────────────────────────
+\begin{frame}{Conclusiones}
+  \framesubtitle{Tres ideas para llevarse}
+  \vspace{-4pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[colback=NavyPanel, colframe=Cyan, arc=1pt,
+        left=6pt, right=6pt, top=8pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt]
+        {\color{Cyan}\rmfamily\bfseries\fontsize{20}{20}\selectfont 1}\\[4pt]
+        {\color{Pearl}\rmfamily\bfseries\small Es viable}\\[6pt]
+        {\color{Mist}\sffamily\fontsize{7}{10.5}\selectfont
+          Una plataforma con IA generativa puede extender la terapia
+          del lenguaje del consultorio al hogar.}
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[colback=NavyPanel, colframe=Amber, arc=1pt,
+        left=6pt, right=6pt, top=8pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt]
+        {\color{Amber}\rmfamily\bfseries\fontsize{20}{20}\selectfont 2}\\[4pt]
+        {\color{Pearl}\rmfamily\bfseries\small La dosis importa}\\[6pt]
+        {\color{Mist}\sffamily\fontsize{7}{10.5}\selectfont
+          Las mejoras significativas aparecen solo con uso sostenido
+          ($>$15 h): hay un efecto umbral.}
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[colback=NavyPanel, colframe=Green, arc=1pt,
+        left=6pt, right=6pt, top=8pt, bottom=8pt,
+        toprule=2pt, bottomrule=0pt, leftrule=0pt, rightrule=0pt]
+        {\color{Green}\rmfamily\bfseries\fontsize{20}{20}\selectfont 3}\\[4pt]
+        {\color{Pearl}\rmfamily\bfseries\small Qué sigue}\\[6pt]
+        {\color{Mist}\sffamily\fontsize{7}{10.5}\selectfont
+          Validar con RCT multicéntricos y estrategias para sostener
+          el engagement en el tiempo.}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{8pt}
+  \begin{center}
+    \callout[Cyan]{IA como \textbf{aliada} del logopeda y del cuidador,
+      no como reemplazo.}
+  \end{center}
+\end{frame}
+
+% ── SLIDE 18: Cierre / Q&A ───────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[CyanDark]
+      (current page.south west) rectangle
+      ([xshift=0.36\paperwidth]current page.north west);
+    \foreach \cx in {0.06, 0.12, 0.18, 0.24, 0.30} {
+      \foreach \cy in {0.10, 0.25, 0.40, 0.55, 0.70, 0.85} {
+        \fill[Midnight, opacity=0.20]
+          ([xshift=\cx\paperwidth, yshift=\cy\paperheight]current page.south west)
+          circle (0.018\paperwidth);
+      }
+    }
+    \node[text=Midnight, opacity=0.25,
+          font=\rmfamily\bfseries\fontsize{56}{56}\selectfont, anchor=center]
+      at ([xshift=0.18\paperwidth]current page.center) {\shortstack{Q\&\\A}};
+    \node[text=Midnight,
+          font=\sffamily\bfseries\fontsize{10}{10}\selectfont, anchor=center]
+      at ([xshift=0.18\paperwidth]current page.center) {\MakeUppercase{¿Preguntas?}};
+    \node[anchor=north west, text=Pearl,
+          font=\rmfamily\bfseries\fontsize{26}{30}\selectfont, inner sep=0,
+          xshift=0.40\paperwidth, yshift=-0.14\paperheight]
+      at (current page.north west) {Gracias};
+    \node[anchor=north west, text=Mist,
+          font=\sffamily\fontsize{9}{14}\selectfont,
+          text width=0.54\paperwidth, inner sep=0,
+          xshift=0.40\paperwidth, yshift=-0.32\paperheight]
+      at (current page.north west)
+      {Una plataforma con IA generativa puede acercar la terapia del
+       lenguaje al hogar — siempre que el uso sea sostenido.};
+    \draw[Steel, line width=0.4pt]
+      ([xshift=0.40\paperwidth, yshift=0.38\paperheight]current page.south west)
+      -- ([xshift=0.96\paperwidth, yshift=0.38\paperheight]current page.south west);
+    \node[anchor=north west, text=Ash,
+          font=\sffamily\fontsize{8}{13}\selectfont, inner sep=0,
+          xshift=0.40\paperwidth, yshift=0.35\paperheight]
+      at (current page.south west)
+      {\shortstack[l]{
+        Chueh et al., \emph{Life} 2025, 15, 1628 (MDPI)\\
+        DOI: 10.3390/life15101628\\
+        Presenta: [Tu nombre] · Introducción a la Investigación
+      }};
+    \node[anchor=south east, inner sep=0,
+          xshift=-0.04\paperwidth, yshift=0.05\paperheight]
+      at (current page.south east)
+      {\chip[Amber]{Pilot study · n = 19}};
+  \end{tikzpicture}
+\end{frame}
+}
+
+\end{document}
